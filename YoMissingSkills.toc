@@ -8,7 +8,7 @@
 ## Notes-esMX: Muestra en la página de habilidades las habilidades de armas, el uso de dos armas, las armaduras, las habilidades secundarias y la equitación que aún puedes aprender, y quién las enseña.
 ## Notes-frFR: Affiche sur la page Compétences les compétences d'armes, l'ambidextrie, les armures, les compétences secondaires et la monte que vous pouvez encore apprendre, et qui les enseigne.
 ## Notes-itIT: Mostra nella pagina Abilità le abilità con le armi, l'uso di due armi, le armature, le abilità secondarie e l'equitazione che puoi ancora imparare, e chi le insegna.
-## Notes-koKR: 기술 창에 아직 배울 수 있는 무기 기술, 양손 무기 장착, 방어구, 보조 기술, 탈것 타기와 그것을 가르치는 전문가를 표시합니다.
+## Notes-koKR: 기술 창에 아직 배울 수 있는 무기 기술, 쌍수 무기, 방어구, 보조 기술, 탈것 타기와 그것을 가르치는 전문가를 표시합니다.
 ## Notes-ptBR: Mostra na página de Habilidades as habilidades com armas, o uso de duas armas, as armaduras, as habilidades secundárias e a montaria que você ainda pode aprender, e quem as ensina.
 ## Notes-ruRU: Показывает на странице навыков ещё не изученные навыки владения оружием, бой двумя оружиями, доспехи, вторичные навыки и верховую езду, и кто им учит.
 ## Notes-zhTW: 在技能頁列出還沒學會的武器、雙武器、護甲、輔助技能與騎術，並告訴你該找誰學。
