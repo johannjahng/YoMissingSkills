@@ -86,32 +86,92 @@ function ns.Player()
              faction = UnitFactionGroup("player") }
 end
 
-local function sided(p) return p.faction == "Alliance" or p.faction == "Horde" end
-
--- Polestar's Codex is a load-on-demand pack; never load it in a fight.
-local function codex()
-    local P = rawget(_G, "Polestar")
-    local C = type(P) == "table" and P.Codex
-    if type(C) ~= "table" or type(C.WithRole) ~= "function" or type(C.Npc) ~= "function" then return nil end
-    if type(C.IsLoaded) == "function" and not C.IsLoaded() then
-        if InCombatLockdown() or type(C.Load) ~= "function" then return nil end
-        local ok, loaded = pcall(C.Load)
-        if not (ok and loaded) then return nil end
-    end
-    return C
+local function safe(fn, ...)
+    if type(fn) ~= "function" then return nil end
+    local ok, a = pcall(fn, ...)
+    if ok then return a end
 end
 
--- names: { enUS = ..., zhTW = ... } or an English name. Ours first, then Polestar's, then English.
-local function npcName(id, names)
-    if type(names) == "string" then names = { enUS = names } end
-    local own = names[ns.locale] or (ns.english and names.enUS)
-    if own then return own end
-    local C = codex()
-    if C and type(C.Name) == "function" then
-        local ok, name = pcall(C.Name, "npc", id)
-        if ok and type(name) == "string" and name ~= "" then return name end
+-- QuestieDB says who the trainers are and where they stand. Without it, or with a release that
+-- doesn't serve our contract, the addon still lists what is missing, only not where to go.
+local CONTRACT = 6
+local qdb
+local function questie()
+    if qdb ~= nil then return qdb or nil end
+    local get = rawget(_G, "GetLibQuestieDB")
+    if type(get) ~= "function" then return nil end
+    local lib = safe(get, CONTRACT, ADDON)
+    qdb = type(lib) == "table" and type(lib.Npc) == "table" and lib or false
+    return qdb or nil
+end
+
+local function tableOf(v)
+    if type(v) == "table" then return v end
+    if type(v) == "string" and type(loadstring) == "function" then
+        local fn = loadstring(v)
+        local t = fn and safe(fn)
+        if type(t) == "table" then return t end
     end
-    return names.enUS or tostring(id)
+end
+
+-- QuestieDB places NPCs by AreaID; the map pins and names want the uiMapID.
+local areaMaps
+local function mapOfArea(lib, area)
+    if areaMaps == nil then
+        areaMaps = {}
+        local zones = type(lib.Support) == "table" and safe(lib.Support.Get, "ZoneDB")
+        local private = type(zones) == "table" and zones.private
+        if type(private) == "table" then
+            for k, v in pairs(tableOf(private.areaIdToUiMapId) or {}) do areaMaps[k] = v end
+            for k, v in pairs(tableOf(private.areaIdToUiMapIdOverride) or {}) do areaMaps[k] = v end
+        end
+    end
+    local map = tonumber(areaMaps[area])
+    return map and map > 0 and map or nil
+end
+
+-- An NPC as QuestieDB knows it: its name in the client's language, the sides it serves ("A",
+-- "H" or "AH") and the spots it stands at; nil for one it doesn't know.
+local npcs = {}
+local function npc(id)
+    local hit = npcs[id]
+    if hit ~= nil then return hit or nil end
+    local lib = questie()
+    if not lib then return nil end
+    local N = lib.Npc
+    local got = false
+    if safe(N.Exists, id) then
+        local spots = {}
+        for area, coords in pairs(safe(N.spawns, id) or {}) do
+            local map = mapOfArea(lib, area)
+            if map and type(coords) == "table" then
+                for _, c in ipairs(coords) do
+                    local x, y = type(c) == "table" and tonumber(c[1]), type(c) == "table" and tonumber(c[2])
+                    if x and y and x >= 0 and y >= 0 then spots[#spots + 1] = { map = map, x = x, y = y } end
+                end
+            end
+        end
+        local name = safe(N.name, id)
+        local sides = safe(N.friendlyToFaction, id)
+        got = { name = type(name) == "string" and name ~= "" and name or tostring(id),
+                sides = type(sides) == "string" and sides or "", spots = spots }
+    end
+    npcs[id] = got
+    return got or nil
+end
+
+local function sided(p) return p.faction == "Alliance" or p.faction == "Horde" end
+
+-- Whether an NPC serves the player: one of their side, or of either side for a player of neither.
+local function serves(n, p)
+    if not sided(p) then return n.sides ~= "" end
+    return string.find(n.sides, p.faction == "Alliance" and "A" or "H", 1, true) ~= nil
+end
+
+-- The faction to name beside an NPC for a player of neither side.
+local function sideName(n, p)
+    if sided(p) or n.sides == "AH" then return nil end
+    return n.sides == "A" and L.ALLIANCE or n.sides == "H" and L.HORDE or nil
 end
 
 local worldCache = {}
@@ -151,42 +211,31 @@ local function playerPos()
     end
 end
 
-local CAPITAL = {}
-for _, city in pairs(ns.CITIES) do CAPITAL[city.map] = true end
-
--- On the player's continent by distance; elsewhere (or with no position) after those, capitals first.
-local function farness(here, map, x, y)
-    local w = worldPos(map, x / 100, y / 100)
+-- On the player's continent by distance; elsewhere, or with no position, after those.
+local function farness(here, spot)
+    local w = worldPos(spot.map, spot.x / 100, spot.y / 100)
     if here and w and w.cont == here.cont then
         local dx, dy = w.x - here.x, w.y - here.y
         return math.sqrt(dx * dx + dy * dy)
     end
-    return CAPITAL[map] and 1e8 or 2e8
+    return math.huge
 end
 
--- Every trainer of a skill line on the player's side, nearest first; nil without Polestar.
-local function trainerPlaces(line, p)
-    local C = codex()
-    if not C then return nil end
-    local ok, ids = pcall(C.WithRole, "trainer:" .. line)
-    if not ok or type(ids) ~= "table" then return nil end
-    local letter = p.faction == "Alliance" and "A" or p.faction == "Horde" and "H" or nil
+-- The NPCs, as places nearest first: each at the spot of theirs nearest the player.
+local function placesOf(ids, p, tag)
     local here = playerPos()
     local out = {}
     for _, id in ipairs(ids) do
-        local okNpc, npc = pcall(C.Npc, id)
-        -- No faction mark: a neutral trainer, open to both sides.
-        if okNpc and type(npc) == "table" and (not letter or not npc.faction or string.find(npc.faction, letter, 1, true)) then
-            local best
-            for _, s in ipairs(npc.spawns or {}) do
-                if s.map and s.x and s.y then
-                    local d = farness(here, s.map, s.x, s.y)
-                    if not best or d < best.far then best = { spot = s, far = d } end
-                end
+        local n = npc(id)
+        if n and serves(n, p) then
+            local best, far
+            for _, spot in ipairs(n.spots) do
+                local d = farness(here, spot)
+                if not best or d < far then best, far = spot, d end
             end
             if best then
-                out[#out + 1] = { name = npc.name or tostring(id), map = best.spot.map, x = best.spot.x,
-                                  y = best.spot.y, far = best.far }
+                out[#out + 1] = { name = n.name, map = best.map, x = best.x, y = best.y,
+                                  side = sideName(n, p), tag = tag, far = far }
             end
         end
     end
@@ -194,7 +243,41 @@ local function trainerPlaces(line, p)
         if a.far ~= b.far then return a.far < b.far end
         return a.name < b.name
     end)
+    for _, pl in ipairs(out) do pl.far = nil end
     return out
+end
+
+-- The NPCs QuestieDB marks as trainers of each secondary skill, found by their titles once.
+-- It reads every NPC, so it reads the stored rows (GetRaw) rather than fill QuestieDB's cache.
+local trainerIds
+local function secondaryTrainers(lib, line)
+    if not trainerIds then
+        trainerIds = {}
+        local N = lib.Npc
+        local flag = type(lib.Enum) == "table" and type(lib.Enum.npcFlags) == "table" and lib.Enum.npcFlags.TRAINER
+        local ids = safe(N.GetAllIds)
+        if type(flag) == "number" and flag > 0 and type(ids) == "table" then
+            for _, id in ipairs(ids) do
+                local flags = safe(N.GetRaw, id, "npcFlags")
+                if type(flags) == "number" and math.floor(flags / flag) % 2 == 1 then
+                    local title = safe(N.GetRaw, id, "subName")
+                    if type(title) == "string" then
+                        for _, def in ipairs(ns.SECONDARY) do
+                            for _, word in ipairs(def.titles) do
+                                if string.find(title, word, 1, true) then
+                                    local list = trainerIds[def.line] or {}
+                                    trainerIds[def.line] = list
+                                    list[#list + 1] = id
+                                    break
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return trainerIds[line] or {}
 end
 
 -- A check for whether the player has a skill: by its line, its spell(s), or its name on the page.
@@ -272,55 +355,53 @@ function ns.Status(e, p)
     return "level", string.format(L.LEVEL_N, e.level), string.format(L.NEED_LEVEL, e.level, p.level)
 end
 
-local function place(name, map, x, y, fallback, side, tag)
-    return { name = name, map = map, x = x, y = y, mapFallback = fallback, side = side, tag = tag }
-end
-
 -- Who teaches an entry: a heading, its cost, the places to go and notes to show under them.
 function ns.Teachers(e, p)
     p = p or ns.Player()
     local t = { cost = e.cost, places = {}, notes = {} }
     local function note(text) t.notes[#t.notes + 1] = text end
+    local lib = questie()
     if e.kind == "master" then
         t.heading = L.WEAPON_MASTERS
-        local both = not sided(p)
-        for _, m in ipairs(ns.MASTERS) do
-            local city = ns.CITIES[m.city]
-            if m.teaches[e.key] and city and (both or m.faction == p.faction) then
-                t.places[#t.places + 1] = place(npcName(m.npc, m.name), city.map, m.x, m.y, city.name,
-                    both and L[string.upper(m.faction)] or nil)
+        if lib then
+            local ids = {}
+            for _, m in ipairs(ns.MASTERS) do
+                if m.teaches[e.key] then ids[#ids + 1] = m.npc end
             end
+            t.places = placesOf(ids, p)
+            if #t.places == 0 then note(L.NO_MASTER) end
+        else
+            note(L.NEED_QUESTIEDB)
         end
-        if #t.places == 0 then note(L.NO_MASTER) end
         note(L.PRICE_NOTE)
     elseif e.kind == "class" then
         t.heading = string.format(L.CLASS_TRAINERS, p.className)
         note(L.CLASS_TRAINER_WHERE)
         note(L.PRICE_NOTE)
     elseif e.kind == "trainer" then
-        local all = trainerPlaces(e.def.line, p)
-        if not all then
-            t.heading = string.format(L.SKILL_TRAINERS, e.name)
-            note(L.NO_CODEX)
-        else
+        if lib then
+            local all = placesOf(secondaryTrainers(lib, e.def.line), p)
             t.heading = string.format(L.NEAREST_TRAINERS, e.name)
             t.total = #all
             for i = 1, math.min(ns.MAX_TRAINERS, #all) do t.places[i] = all[i] end
             if #all == 0 then note(L.NO_TRAINER) end
             if #all > ns.MAX_TRAINERS then note(string.format(L.MORE_TRAINERS, #all)) end
+        else
+            t.heading = string.format(L.SKILL_TRAINERS, e.name)
+            note(L.TRAINERS_NEED_QUESTIEDB)
         end
     elseif e.kind == "riding" then
         t.heading = L.RIDING_TRAINERS
-        local own = ns.RIDING_TRAINERS[p.race or ""]
-        if own then
-            t.places[1] = place(npcName(own.npc, own.name), own.map, own.x, own.y, nil, nil, L.YOUR_RACE)
-        else
-            for _, race in ipairs(ns.RIDING_ORDER) do
-                local r = ns.RIDING_TRAINERS[race]
-                if not r.faction or not sided(p) or r.faction == p.faction then
-                    t.places[#t.places + 1] = place(npcName(r.npc, r.name), r.map, r.x, r.y)
-                end
+        if lib then
+            local own = ns.RIDING_TRAINERS[p.race or ""]
+            t.places = own and placesOf({ own }, p, L.YOUR_RACE) or {}
+            if #t.places == 0 then
+                local ids = {}
+                for _, race in ipairs(ns.RIDING_ORDER) do ids[#ids + 1] = ns.RIDING_TRAINERS[race] end
+                t.places = placesOf(ids, p)
             end
+        else
+            note(L.NEED_QUESTIEDB)
         end
         if ns.CLASS_MOUNT[p.class or ""] then note(L.CLASS_MOUNT) end
         note(L.PRICE_NOTE)
@@ -344,7 +425,7 @@ function ns.Mark(pl)
         end
     end
     if placed then
-        ns.Say(string.format(L.MARKED, pl.name, ns.MapName(pl.map, pl.mapFallback), pl.x, pl.y))
+        ns.Say(string.format(L.MARKED, pl.name, ns.MapName(pl.map), pl.x, pl.y))
     else
         ns.Say(L.MARK_FAILED)
     end

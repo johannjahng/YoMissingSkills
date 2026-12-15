@@ -19,8 +19,9 @@ much. It is for players. Other addons read its data through the
   the version, and the order the files load in.
 - `Locales.lua`: every word the addon shows, in English and in each client
   language.
-- `Data.lua`: facts about the game: who can learn what, from what level, for
-  how much, and which trainers teach it where.
+- `Data.lua`: the game's rules: who can learn what, from what level, for how
+  much, and which trainer teaches it. Who the trainers are and where they stand
+  come from QuestieDB at run time (see [Design Rules](docs/design-rules.md)).
 - `Core.lua`: what the character is missing and who teaches it, with no frames.
   It defines the `YoMissingSkills` global.
 - `SkillsFrame.lua`: the rows and the detail pane on the game's Skills page.

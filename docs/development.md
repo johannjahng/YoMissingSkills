@@ -6,6 +6,9 @@
   the addon. The game runs Lua 5.1.
 - [LuaJIT](https://luajit.org/) 2.1, or Lua 5.1, to run the tests.
 - [uv](https://docs.astral.sh/uv/), to run rumdl.
+- [QuestieDB](https://github.com/Questie/QuestieDB) in the game, for the
+  trainers. Its API is documented in its `Types/` folder; the addon asks for
+  contract 6 through `GetLibQuestieDB`.
 - The game's own interface code, to read how the Skills page works: the
   `forever` branch of
   [Gethe/wow-ui-source](https://github.com/Gethe/wow-ui-source/tree/forever),
@@ -36,12 +39,12 @@ describes, leaving out the files that only development needs.
 - `tests/run.lua` loads the addon's files in the order the `.toc` file lists
   them, against a stand-in for the game written after the game's
   `SkillsFrame.lua`: its list, its detail pane, `C_SkillInfo`, the spell and map
-  APIs, and Polestar's Codex. It checks the rows, the pane, the waypoints, the
+  APIs, and QuestieDB. It checks the rows, the pane, the waypoints, the
   API, and every language.
 - Add a test with every change of behaviour. When the game's Skills page
   changes, change the stand-in to match it first.
 - The tests do not replace the game. Before a release, try the Skills page with
-  a few classes and levels, with and without Polestar, and with the detail
+  a few classes and levels, with and without QuestieDB, and with the detail
   pane open and closed.
 
 ## Security Considerations
@@ -55,8 +58,9 @@ describes, leaving out the files that only development needs.
 - Secret values: the game can return values that addons may not read. Pass a
   value from the game through `plain()` in `Core.lua` before comparing it or
   doing arithmetic with it.
-- Polestar's Codex is large. Load it only out of combat, and only when a pane
-  needs it.
+- QuestieDB holds every NPC of the game. Read it only when a pane needs it, and
+  each NPC only once. To go through all of its NPCs, read the stored rows with
+  `GetRaw`, so as not to fill QuestieDB's cache with all of them.
 
 ## Code Style
 
@@ -96,7 +100,7 @@ sentences, written in `Locales.lua` like every other word it shows.
   `## Title-<locale>` line where the name is translated.
 - Take names from the game where it has them: maps (`C_Map.GetMapInfo`),
   classes (`UnitClass`), and skills (the spell's name). NPC names come from
-  `Data.lua` in English and Chinese, then from Polestar, then in English.
+  QuestieDB, in the client's language where it has one.
 
 ## Workflow
 
