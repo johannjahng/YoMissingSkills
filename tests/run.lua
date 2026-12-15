@@ -519,7 +519,7 @@ do
         for key in pairs(words) do check(ns.enUS[key] ~= nil, code .. " has no stray key " .. key) end
         check(has(toc, "## Notes-" .. code .. ":"), "toc has Notes-" .. code)
     end
-    eq(env.YoMissingSkills.version, "0.3.0", "API version from the toc")
+    eq(env.YoMissingSkills.version, "1.0.0", "API version from the toc")
 end
 
 current = "zhTW human warrior"
