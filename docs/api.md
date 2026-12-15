@@ -57,9 +57,11 @@ Returns a table:
   map), and, where they apply, `side` (the faction, for a player of neither
   side) and `tag` (such as "your race").
 - `notes`: sentences to show under the places.
-- `total`: how many trainers Polestar knows of, for secondary skills.
+- `total`: how many trainers QuestieDB knows of, for secondary skills.
 
-It may load Polestar's Codex, which the addon does only out of combat.
+The trainers come from QuestieDB. Without it, `places` is empty and a note
+says so. The first call for a secondary skill looks through QuestieDB's NPCs
+once, which takes a moment.
 
 ### `MapName(map, fallback)`
 

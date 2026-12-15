@@ -1,5 +1,5 @@
 -- Runs YoMissingSkills against a stand-in for the game: the Skills page, its detail pane,
--- the skill and spell APIs and Polestar's Codex. Usage, from the repository root:
+-- the skill and spell APIs and QuestieDB. Usage, from the repository root:
 --   luajit tests/run.lua
 local ROOT = ((arg and arg[0]) or ""):match("^(.*)[/\\]tests[/\\][^/\\]*$") or "."
 local ADDON = "YoMissingSkills"
@@ -143,28 +143,75 @@ local function skillAPI(lines)
     return S
 end
 
-local CODEX_NPCS = {
-    [1001] = { name = "Near Medic", faction = "A", spawns = { { map = 1429, x = 40, y = 60 } } },
-    [1002] = { name = "Horde Medic", faction = "H", spawns = { { map = 1454, x = 50, y = 50 } } },
-    [1003] = { name = "Neutral Medic", spawns = { { map = 1434, x = 30, y = 40 } } },
-    [1004] = { name = "City Medic", faction = "A", spawns = { { map = 1453, x = 50, y = 50 } } },
-    [1005] = { name = "Far Medic", faction = "A", spawns = { { map = 1438, x = 50, y = 50 } } },
-    [1006] = { name = "Shared Medic", faction = "AH", spawns = { { map = 1426, x = 50, y = 50 } } },
+-- A stand-in QuestieDB: GetLibQuestieDB, its NPC reads, and its AreaID-to-uiMapID table, kept
+-- as Lua source as the real one keeps it. Area 2257 maps to Stormwind until the override drops it.
+local AREA_MAPS = "return { [0] = 0, [1] = 1426, [12] = 1429, [33] = 1434, [141] = 1438, [1519] = 1453, "
+    .. "[1537] = 1455, [1637] = 1454, [2257] = 1453, [16593] = 2521 }"
+local AREA_OVERRIDES = "return { [2257] = 0 }"
+
+local function at(area, x, y) return { [area] = { { x, y } } } end
+
+local QDB_NPCS = {
+    [11865] = { name = { enUS = "Buliwyf Stonehand", zhTW = "布里維夫·石拳" }, sides = "A",
+                title = "Weapon Master", flags = 19, spawns = at(1537, 61.17, 89.52) },
+    [2704] = { name = { enUS = "Hanashi", zhTW = "哈納什" }, sides = "H", title = "Weapon Master", flags = 19,
+               spawns = at(1637, 81.53, 19.63) },
+    [11868] = { name = "Sayoc", sides = "H", title = "Weapon Master", flags = 19, spawns = at(1637, 81.7, 19.55) },
+    [4732] = { name = "Randal Hunter", sides = "A", title = "Horse Riding Instructor", flags = 17,
+               spawns = at(12, 84.32, 64.87) },
+    [4752] = { name = "Kildar", sides = "H", title = "Wolf Riding Instructor", flags = 17,
+               spawns = at(1637, 69.41, 13.1) },
+    [265756] = { name = "Genn Fairweather", sides = "AH", title = "Stablemaster and Riding Trainer", flags = 17,
+                 spawns = at(16593, 53.83, 81.33) },
+    [1001] = { name = "Near Medic", sides = "A", title = "First Aid Trainer", flags = 17, spawns = at(12, 40, 60) },
+    [1002] = { name = "Horde Medic", sides = "H", title = "First Aid Trainer", flags = 17, spawns = at(1637, 50, 50) },
+    [1003] = { name = "Hostile Medic", title = "First Aid Trainer", flags = 17, spawns = at(33, 30, 40) },
+    [1004] = { name = "City Medic", sides = "A", title = "Physician", flags = 19, spawns = at(1519, 50, 50) },
+    [1005] = { name = "Far Medic", sides = "A", title = "First Aid Trainer", flags = 17,
+               spawns = { [141] = { { 50, 50 } }, [2257] = { { 40, 60 } } } },
+    [1006] = { name = "Shared Medic", sides = "AH", title = "Medic", flags = 16, spawns = at(1, 50, 50) },
+    [1007] = { name = "Bandage Seller", sides = "A", title = "First Aid Supplies", flags = 128, spawns = at(12, 41, 60) },
+    [1101] = { name = "Orc Cook", sides = "H", title = "Cooking Trainer", flags = 17, spawns = at(1637, 40, 50) },
+    [1102] = { name = "Dwarf Cook", sides = "A", title = "Cooking Trainer", flags = 17, spawns = at(1537, 50, 50) },
 }
 
-local function polestar()
-    local C = { loaded = false }
-    function C.IsLoaded() return C.loaded end
-    function C.Load() C.loaded = true; return true end
-    function C.WithRole(role)
-        if role == "trainer:129" or role == "trainer:185" or role == "trainer:356" then
-            return { 1001, 1002, 1003, 1004, 1005, 1006 }
-        end
-        return {}
+-- served: false for a release that refuses our contract, as one too old or too new for it does.
+local function questieDB(locale, served)
+    local lib = { Enum = { npcFlags = { TRAINER = 16 } }, rawReads = 0 }
+    local N = {}
+    function N.Exists(id) return QDB_NPCS[id] ~= nil end
+    function N.name(id)
+        local n = QDB_NPCS[id] and QDB_NPCS[id].name
+        if type(n) == "table" then return n[locale] or n.enUS end
+        return n
     end
-    function C.Npc(id) return CODEX_NPCS[id] end
-    function C.Name(_, id) return "Codex-" .. id end
-    return { Codex = C }
+    function N.friendlyToFaction(id) return QDB_NPCS[id] and QDB_NPCS[id].sides end
+    function N.spawns(id) return QDB_NPCS[id] and QDB_NPCS[id].spawns end
+    function N.GetAllIds()
+        local ids = {}
+        for id in pairs(QDB_NPCS) do ids[#ids + 1] = id end
+        table.sort(ids)
+        return ids
+    end
+    function N.GetRaw(id, key)
+        lib.rawReads = lib.rawReads + 1
+        local r = QDB_NPCS[id]
+        if not r then return nil end
+        if key == "npcFlags" then return r.flags end
+        if key == "subName" then return r.title end
+    end
+    lib.Npc = N
+    lib.Support = { Get = function(name)
+        if name == "ZoneDB" then
+            return { private = { areaIdToUiMapId = AREA_MAPS, areaIdToUiMapIdOverride = AREA_OVERRIDES } }
+        end
+    end }
+    local function get(contract, addon)
+        lib.asked = { contract = contract, addon = addon }
+        if served == false then return nil, "refused" end
+        return lib
+    end
+    return get, lib
 end
 
 -- The game's Skills page, as Camelot/SkillsFrame.lua builds it
@@ -380,7 +427,7 @@ local function newEnv(opts)
     env.ScrollUtil = { AddInitializedFrameCallback = function(box, cb, owner)
         box:RegisterCallback("OnInitializedFrame", cb, owner)
     end }
-    if opts.polestar then env.Polestar = polestar() end
+    if opts.questie ~= nil then env.GetLibQuestieDB, env.QDB = questieDB(opts.locale, opts.questie) end
     buildGame(env, opts)
 
     local ns = {}
@@ -479,7 +526,7 @@ current = "zhTW human warrior"
 do
     local env, ns = newEnv({
         locale = "zhTW", class = "WARRIOR", className = "戰士", race = "Human", level = 12,
-        faction = "Alliance", polestar = true, spells = { [201] = true, [198] = true },
+        faction = "Alliance", questie = true, spells = { [201] = true, [198] = true },
         lines = {
             header(6, "武器技能"), skill(43, "劍", 6), skill(54, "錘", 6), skill(162, "徒手", 6), skill(95, "防禦", 6),
             header(8, "護甲熟練"), skill(415, "布甲", 8), skill(414, "皮甲", 8), skill(413, "鎖甲", 8), skill(433, "盾牌", 8),
@@ -525,7 +572,9 @@ do
     eq(#marks, 1, "one clickable trainer")
     marks[1]:Fire("OnClick")
     local wp = env.waypoints[1]
-    check(wp and wp.map == 1455 and math.abs(wp.x - 0.612) < 1e-9, "waypoint on Buliwyf in Ironforge")
+    check(wp and wp.map == 1455 and math.abs(wp.x - 0.6117) < 1e-9, "waypoint on Buliwyf in Ironforge")
+    eq(env.QDB.asked.contract, 6, "asks QuestieDB for contract 6")
+    eq(env.QDB.asked.addon, "YoMissingSkills", "and names the addon")
     check(has(env.chat[#env.chat], "已在地圖標記 布里維夫·石拳"), "chat says what was marked")
 
     frameFor(env, ours("firstaid")):Fire("OnClick")
@@ -535,13 +584,19 @@ do
     for _, r in ipairs(pane.rows) do
         if r.rowKind == "wrapped" and r.a:find("Medic") then order[#order + 1] = r.a:match("^(%a+ Medic)") end
     end
-    eq(table.concat(order, ","), "Near Medic,City Medic,Shared Medic", "nearest three, Horde left out")
-    check(has(text, "依距離排序，共 5 位。"), "says how many trainers there are")
+    eq(table.concat(order, ","), "Near Medic,City Medic,Shared Medic",
+        "nearest three: Horde, hostile, non-trainers and dropped areas left out")
+    check(has(text, "依距離排序，共 4 位。"), "says how many trainers there are")
     eq(#overlays(env), 3, "three clickable trainers")
+    local reads = env.QDB.rawReads
+    check(reads > 0, "found the trainers in QuestieDB")
+    frameFor(env, ours("cooking")):Fire("OnClick")
+    eq(env.QDB.rawReads, reads, "looks through QuestieDB's NPCs only once")
+    check(has(paneText(env), "Dwarf Cook"), "cooking trainers too")
 
     frameFor(env, ours("riding")):Fire("OnClick")
     text = paneText(env)
-    check(has(text, "Codex-4732 |cff"), "riding trainer named by Polestar")
+    check(has(text, "Randal Hunter |cff"), "riding trainer named by QuestieDB")
     check(has(text, "(你的種族)"), "tagged as your race's trainer")
     check(has(text, "<1000000c>"), "riding costs 100 gold")
 
@@ -598,7 +653,7 @@ current = "enUS orc hunter"
 do
     local env = newEnv({
         locale = "enUS", class = "HUNTER", className = "Hunter", race = "Orc", level = 42, faction = "Horde",
-        map = 1411, spells = {}, paneCollapsed = true,
+        map = 1411, spells = {}, paneCollapsed = true, questie = true,
         lines = {
             header(9, "Secondary Skills"), skill(129, "First Aid", 9),
             header(6, "Weapon Skills"), skill(45, "Bows", 6), skill(44, "Axes", 6),
@@ -624,16 +679,16 @@ do
 
     frameFor(env, ours("cooking")):Fire("OnClick")
     text = paneText(env)
-    check(has(text, "Cooking trainers"), "heading without Polestar")
-    check(has(text, "With Polestar enabled"), "says Polestar would list them")
-    eq(#overlays(env), 0, "nothing to click without Polestar")
+    check(has(text, "Nearest Cooking trainers"), "nearest cooking trainers")
+    check(has(text, "Orc Cook") and not has(text, "Dwarf Cook"), "only the Horde's cook")
+    eq(#overlays(env), 1, "one clickable cook")
 end
 
 current = "deDE skyborne paladin"
 do
     local env = newEnv({
         locale = "deDE", class = "PALADIN", className = "Paladin", race = "Skyborne", level = 45, faction = nil,
-        map = 2521, spells = {},
+        map = 2521, spells = {}, questie = true,
         lines = { header(6, "Waffenfertigkeiten"), skill(54, "Streitkolben", 6) },
     })
     local S = env.SkillsFrame
@@ -644,12 +699,36 @@ do
     frameFor(env, ours("axe1")):Fire("OnClick")
     local text = paneText(env)
     check(has(text, "Waffenmeister"), "German heading")
-    check(has(text, "Buliwyf Stonehand"), "English name without Polestar")
+    check(has(text, "Buliwyf Stonehand"), "English name where QuestieDB has no German one")
     check(has(text, "(Allianz)") and has(text, "(Horde)"), "both sides' masters for a neutral player")
     frameFor(env, ours("riding")):Fire("OnClick")
     text = paneText(env)
     check(has(text, "Genn Fairweather"), "Skyborne riding trainer")
     check(has(text, "Klassenquest"), "class mount note in German")
+end
+
+for _, served in ipairs({ "none", false }) do
+    current = "enUS human warrior, QuestieDB " .. (served == "none" and "missing" or "refusing")
+    local env = newEnv({
+        locale = "enUS", class = "WARRIOR", className = "Warrior", race = "Human", level = 12,
+        faction = "Alliance", spells = {}, questie = served ~= "none" and served or nil,
+        lines = { header(6, "Weapon Skills"), skill(43, "Swords", 6) },
+    })
+    local S = env.SkillsFrame
+    S:Open()
+    eq(frameFor(env, ours("axe1")).Content.SkillsBar.Text.text, "Learnable", "still lists what is missing")
+    frameFor(env, ours("axe1")):Fire("OnClick")
+    local text = paneText(env)
+    check(has(text, "Weapon masters") and has(text, "With QuestieDB enabled, the trainers"), "masters need QuestieDB")
+    check(has(text, "Cost = <1000c>"), "and the cost still shows")
+    eq(#overlays(env), 0, "no master to click")
+    frameFor(env, ours("firstaid")):Fire("OnClick")
+    text = paneText(env)
+    check(has(text, "First Aid trainers") and has(text, "With QuestieDB enabled, the nearest"), "trainers need QuestieDB")
+    frameFor(env, ours("riding")):Fire("OnClick")
+    check(has(paneText(env), "With QuestieDB enabled, the trainers"), "riding trainers need QuestieDB")
+    eq(#overlays(env), 0, "no riding trainer to click")
+    eq(#env.YoMissingSkills.GetTeachers(env.YoMissingSkills.GetMissing("secondary")[1]).places, 0, "API: no places")
 end
 
 print(string.format("%d passed, %d failed", passes, failures))

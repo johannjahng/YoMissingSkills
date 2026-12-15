@@ -155,7 +155,7 @@ local function showTooltip(self)
     if not (pl and GameTooltip) then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(pl.name)
-    GameTooltip:AddLine(string.format("%s %.1f, %.1f", ns.MapName(pl.map, pl.mapFallback), pl.x, pl.y), 1, 1, 1)
+    GameTooltip:AddLine(string.format("%s %.1f, %.1f", ns.MapName(pl.map), pl.x, pl.y), 1, 1, 1)
     GameTooltip:AddLine(L.CLICK_TO_MARK, GREEN:GetRGB())
     GameTooltip:Show()
 end
@@ -178,7 +178,7 @@ end
 local function placeText(pl)
     local who = pl.name
     if pl.tag then who = who .. " " .. hex(GRAY, "(" .. pl.tag .. ")") end
-    local where = ns.MapName(pl.map, pl.mapFallback)
+    local where = ns.MapName(pl.map)
     if pl.side then where = where .. " (" .. pl.side .. ")" end
     return who .. "\n" .. hex(GRAY, string.format("%s %.1f, %.1f", where, pl.x, pl.y))
 end

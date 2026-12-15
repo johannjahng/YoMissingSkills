@@ -14,7 +14,7 @@
 ## Notes-zhTW: 在技能頁列出還沒學會的武器、雙武器、護甲、輔助技能與騎術，並告訴你該找誰學。
 ## Notes-zhCN: 在技能页列出还没学会的武器、双武器、护甲、辅助技能与骑术，并告诉你该找谁学。
 ## Version: 0.3.0
-## OptionalDeps: Polestar, TomTom
+## OptionalDeps: QuestieDB, TomTom
 ## X-License: AGPL-3.0-only
 
 Locales.lua

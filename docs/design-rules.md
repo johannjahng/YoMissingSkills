@@ -11,6 +11,11 @@
   Controls built into the window the player already uses are not settings, as
   long as they look as if the game had them all along, such as the fold of the
   Secondary Skills header the addon adds.
+- Keep no data that needs upkeep. `Data.lua` holds only the game's rules: who
+  can learn what, from what level, for how much, and which trainer teaches it.
+  Who the trainers are, their names, and where they stand come from QuestieDB at
+  run time, so a game update needs only QuestieDB to follow it. Without
+  QuestieDB, the addon still lists what is missing, only not where to go.
 - The addon works on the game's own interface by itself. Support for a
   replacement interface, such as Daylight UI, lives in a separate compatibility
   addon that reads this one's [API](api.md).
