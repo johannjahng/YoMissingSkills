@@ -1,0 +1,6 @@
+package-as: YoMissingSkills
+
+ignore:
+  - AGENTS.md
+  - docs
+  - tests
