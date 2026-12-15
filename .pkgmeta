@@ -5,6 +5,10 @@ ignore:
   - docs
   - tests
 
-optional-dependencies:
+# CurseForge slugs. The CurseForge app installs required dependencies along with the addon.
+# The addon still runs without QuestieDB, but can't say where the trainers stand.
+required-dependencies:
   - questiedb
+
+optional-dependencies:
   - tomtom
