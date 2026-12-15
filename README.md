@@ -1,11 +1,15 @@
 # YoMissingSkills
 
+<img src="docs/media/logo.webp" alt="YoMissingSkills logo" width="160" align="right">
+
 An addon for World of Warcraft: Forever. On the game's own Skills page, it lists
 the weapon skills, dual wield, armor, secondary skills and riding your character
 can still learn, and who teaches them, so you see what is missing where you
 already look.
 
-<!-- TODO: add a screenshot of the Skills page with the addon's rows and pane. -->
+| Before                                            | After                                                                                                                             |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| ![The game's Skills page](docs/media/before.webp) | ![The same page with YoMissingSkills: the skills left to learn greyed out, and who teaches the one picked](docs/media/after.webp) |
 
 ## Documents
 

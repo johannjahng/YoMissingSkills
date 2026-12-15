@@ -1,0 +1,3 @@
+# The README sizes the logo with an <img> tag.
+[MD033]
+allowed-elements = ["img"]
