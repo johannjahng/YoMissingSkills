@@ -4,6 +4,8 @@
 
 Install YoMissingSkills from CurseForge, or put the `YoMissingSkills` folder in
 `World of Warcraft\_forever_\Interface\AddOns`. It needs nothing else.
+It has no settings: it works as soon as it is installed. To turn it off,
+disable it in the game's AddOns list.
 
 Two addons add to it when they are installed:
 
