@@ -4,3 +4,7 @@ ignore:
   - AGENTS.md
   - docs
   - tests
+
+optional-dependencies:
+  - questiedb
+  - tomtom

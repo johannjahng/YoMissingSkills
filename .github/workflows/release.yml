@@ -1,0 +1,24 @@
+# Packages the addon when a tag is pushed, and uploads it to CurseForge and to a GitHub release of
+# the tag. The packager reads .pkgmeta, and the CurseForge project from ## X-Curse-Project-ID in
+# the .toc. CF_API_TOKEN is a repository secret: a CurseForge API token.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: BigWigsMods/packager@v2

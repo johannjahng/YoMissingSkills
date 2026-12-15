@@ -28,6 +28,8 @@ much. It is for players. Other addons read its data through the
 - `tests/run.lua`: the offline tests, with a stand-in for the game.
 - `docs/`: the documents that the README lists.
 - `.pkgmeta`: how the CurseForge packager builds the release zip.
+- `.github/workflows/release.yml`: packages and uploads a release when a tag is
+  pushed (see [Development](docs/development.md#releases)).
 
 ### What Not to Touch
 

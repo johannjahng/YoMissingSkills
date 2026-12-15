@@ -169,6 +169,15 @@ sentences, written in `Locales.lua` like every other word it shows.
   addon reads it from there at run time. To release, change it and commit that
   as `chore: release <version>`, as the last commit of its branch. Tag the
   release `v<version>`, such as `v0.3.0`.
+- Make the tag with `git tag -a` (the packager reads annotated tags) and push
+  it. That runs `.github/workflows/release.yml`: the
+  [BigWigs packager](https://github.com/BigWigsMods/packager) builds the zip as
+  `.pkgmeta` says, uploads it to the CurseForge project that
+  `## X-Curse-Project-ID` in `YoMissingSkills.toc` names, and attaches it to a
+  GitHub release of the tag. It needs the repository secret `CF_API_TOKEN`, a
+  CurseForge API token. A tag with `alpha` or `beta` in it uploads an alpha or
+  beta file. The packager writes the commits since the previous tag as the
+  changelog; replace the GitHub release's notes with the ones below.
 - Put the changelog in the release itself, such as a GitHub release, so that
   whoever downloads a version reads what changed in it on the same page.
 - List the changes since the previous release, grouped by kind, such as
