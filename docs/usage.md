@@ -11,9 +11,9 @@ disable it in the game's AddOns list.
 Two addons add to it when they are installed:
 
 - **QuestieDB** says who teaches each skill and where they stand, nearest to
-  you first, with their names in the client's language. Without it, the addon
-  still lists what you are missing, from what level and for how much, but not
-  where to go.
+  you first, with their names in the client's language. The CurseForge app
+  installs it along with YoMissingSkills. Without it, the addon still lists
+  what you are missing, from what level and for how much, but not where to go.
 - **TomTom** takes the waypoints. Without it, the addon uses the game's own map
   pin.
 
