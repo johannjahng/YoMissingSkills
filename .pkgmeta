@@ -2,6 +2,7 @@ package-as: YoMissingSkills
 
 ignore:
   - AGENTS.md
+  - CODEOWNERS
   - docs
   - tests
 
