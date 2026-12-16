@@ -1,3 +1,7 @@
 # The README sizes the logo with an <img> tag.
 [MD033]
 allowed-elements = ["img"]
+
+# The CurseForge description in docs/curseforge.md is pasted as is: one line per paragraph.
+[MD013]
+code-blocks = false

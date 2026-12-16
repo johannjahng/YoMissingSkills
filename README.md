@@ -13,11 +13,12 @@ already look.
 
 ## Documents
 
-| Document                             | What it covers                                                                  |
-| ------------------------------------ | ------------------------------------------------------------------------------- |
-| [Usage](docs/usage.md)               | What the addon shows on the Skills page, and how to use it.                     |
-| [Development](docs/development.md)   | The development environment, how to test, and the conventions to follow.        |
-| [Design Rules](docs/design-rules.md) | The agreed design rules.                                                        |
-| [API](docs/api.md)                   | The functions other addons can call, such as a Daylight UI compatibility addon. |
-| [Credits](docs/credits.md)           | The license, and where the data comes from.                                     |
-| [`AGENTS.md`](AGENTS.md)             | Instructions for coding agents.                                                 |
+| Document                                 | What it covers                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------- |
+| [Usage](docs/usage.md)                   | What the addon shows on the Skills page, and how to use it.                     |
+| [Development](docs/development.md)       | The development environment, how to test, and the conventions to follow.        |
+| [Design Rules](docs/design-rules.md)     | The agreed design rules.                                                        |
+| [API](docs/api.md)                       | The functions other addons can call, such as a Daylight UI compatibility addon. |
+| [Credits](docs/credits.md)               | The license, and where the data comes from.                                     |
+| [CurseForge Listing](docs/curseforge.md) | The text of the project's CurseForge page.                                      |
+| [`AGENTS.md`](AGENTS.md)                 | Instructions for coding agents.                                                 |
