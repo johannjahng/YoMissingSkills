@@ -165,6 +165,9 @@ sentences, written in `Locales.lua` like every other word it shows.
 
 ### Releases
 
+- When a change alters what the CurseForge page says, update
+  [CurseForge Listing](curseforge.md) in the same change, and paste its
+  description into the project's settings on CurseForge after the release.
 - The version is `## Version` in `YoMissingSkills.toc`, and nowhere else; the
   addon reads it from there at run time. To release, change it and commit that
   as `chore: release <version>`, as the last commit of its branch. Tag the
