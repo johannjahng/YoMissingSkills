@@ -43,6 +43,8 @@ describes, leaving out the files that only development needs.
   API, and every language.
 - Add a test with every change of behaviour. When the game's Skills page
   changes, change the stand-in to match it first.
+- Check each thing once. Repeat a check for another class, race or language
+  only when the addon does something different there.
 - The tests do not replace the game. Before a release, try the Skills page with
   a few classes and levels, with and without QuestieDB, and with the detail
   pane open and closed.
